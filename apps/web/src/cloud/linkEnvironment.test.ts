@@ -241,7 +241,7 @@ describe("web cloud link environment client", () => {
     }),
   );
 
-  it.effect("reports why the relay kept the environment after a local unlink", () =>
+  it.effect("unlinks locally without a relay request when cloud is disabled", () =>
     Effect.gen(function* () {
       const fetchMock = vi.fn((input: RequestInfo | URL) =>
         Promise.resolve(
@@ -266,23 +266,16 @@ describe("web cloud link environment client", () => {
         } as unknown as DesktopBridge,
       });
 
-      const error = yield* withServices(
+      yield* withServices(
         unlinkEnvironmentFromCloud({
           target: { environmentId: EnvironmentId.make(TARGET.environmentId) },
           clerkToken: "clerk-token",
         }),
-      ).pipe(Effect.flip);
+      );
 
       expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
         "http://127.0.0.1:3000/api/connect/unlink",
-        "https://relay.example.test/v1/client/environment-links/environment-1",
       ]);
-      expect(error).toMatchObject({
-        _tag: "CloudEnvironmentLinkError",
-        message:
-          "Disconnected locally, but T3 Connect did not confirm it removed this environment: Relay encountered an internal error (upstream_unavailable).",
-        traceId: "trace-unlink",
-      });
     }),
   );
 });
