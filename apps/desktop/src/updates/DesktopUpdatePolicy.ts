@@ -38,7 +38,7 @@ export const unmanagedUpdatePolicy: UpdatePolicy = {
 
 function resolveUpdatePolicy(document: ManagedPolicyDocument | undefined): UpdatePolicy {
   const updates = document?.limits?.updates;
-  if (document === undefined || updates === undefined) return unmanagedUpdatePolicy;
+  if (document === undefined || updates === undefined) return unmanagedForkUpdatePolicy;
   return {
     mode: updates.mode,
     feedUrl: updates.feedUrl,
@@ -56,7 +56,7 @@ const make = Effect.gen(function* () {
       policy: resolveUpdatePolicy(found?.document),
     })),
     Effect.tap(({ source, policy }) =>
-      policy.message === null
+      policy.message === null || policy === unmanagedForkUpdatePolicy
         ? Effect.void
         : logInfo("managed policy restricts updates", {
             source,
@@ -87,3 +87,11 @@ export const layer = Layer.effect(DesktopUpdatePolicy, make);
 
 export const layerTest = (policy: UpdatePolicy = unmanagedUpdatePolicy) =>
   Layer.succeed(DesktopUpdatePolicy, policy);
+
+/** @public */
+export const unmanagedForkUpdatePolicy: UpdatePolicy = {
+  mode: "off",
+  feedUrl: undefined,
+  allowNightly: false,
+  message: "Automatic updates are disabled in this custom build.",
+};
