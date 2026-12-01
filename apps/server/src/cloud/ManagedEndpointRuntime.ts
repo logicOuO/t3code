@@ -227,14 +227,17 @@ const stopConnector = (connector: ActiveConnector | null) =>
     : Effect.void;
 
 /** @public */
-export const make = Effect.gen(function* () {
+const makeWithConnect = Effect.fn("CloudManagedEndpointRuntime.make")(function* (
+  allowConnect: boolean,
+) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const relayClient = yield* RelayClient.RelayClient;
   const relayClientLedger = yield* RelayClientLedger.RelayClientLedger;
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const httpClient = HttpClient.withScope(yield* HttpClient.HttpClient);
   // Without T3 Connect no connector ever runs, whoever asks for one.
-  const connectAllowed = ManagedLimits.allowsConnect(yield* ManagedPolicy.ManagedPolicy);
+  const connectAllowed =
+    ManagedLimits.allowsConnect(yield* ManagedPolicy.ManagedPolicy) && allowConnect;
   const activeRef = yield* Ref.make<ActiveConnector | null>(null);
   const desiredConfigRef = yield* Ref.make<RelayManagedEndpointRuntimeConfig | null>(null);
   const recoveryRequests = yield* Queue.sliding<RelayManagedEndpointRuntimeConfig>(1);
@@ -989,4 +992,7 @@ export const make = Effect.gen(function* () {
   return runtime;
 });
 
+/** @public */
+export const make = makeWithConnect(true);
 export const layer = Layer.effect(CloudManagedEndpointRuntime, make);
+export const layerDisabled = Layer.effect(CloudManagedEndpointRuntime, makeWithConnect(false));

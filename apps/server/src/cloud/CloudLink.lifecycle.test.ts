@@ -1,6 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
+import { vi } from "vite-plus/test";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -77,6 +78,12 @@ const idleAwarenessRelay = AgentAwarenessRelay.AgentAwarenessRelay.of({
 const idleHttpServer = HttpServer.HttpServer.of({
   address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
   serve: (() => Effect.void) as HttpServer.HttpServer["Service"]["serve"],
+});
+
+// Lifecycle tests exercise upstream reconciliation with their explicit relay configuration.
+vi.mock("./publicConfig.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./publicConfig.ts")>();
+  return { ...actual, relayUrlConfig: actual.makeRelayUrlConfig() };
 });
 
 const decodeManagedTunnelRecoveryRegistration = Schema.decodeUnknownEffect(

@@ -1538,13 +1538,7 @@ export const layerProjectRegistration = toolkitRegistration(ProjectToolkit, Proj
 
 // Reports may name any tool this server advertises, read when a report arrives.
 const layerFeedbackToolkit = toolkitRegistration(FeedbackToolkit, FeedbackHandlers.layer).pipe(
-  Layer.provide(
-    Layer.unwrap(
-      Effect.map(McpServer.McpServer, (server) =>
-        Feedback.layer(() => server.tools.map(({ tool }) => tool.name)),
-      ),
-    ),
-  ),
+  Layer.provide(Feedback.layerDisabled),
 );
 
 export const layerAttachmentToolkit = toolkitRegistration(

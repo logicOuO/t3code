@@ -499,3 +499,22 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(ConnectReachability, make);
+
+export const layerDisabled = Layer.succeed(
+  ConnectReachability,
+  ConnectReachability.of({
+    check: Effect.map(DateTime.now, (now) =>
+      classifyReachability(
+        {
+          managedTunnelConfigured: false,
+          connector: null,
+          endpoint: null,
+          edgeReachable: null,
+          exitNode: null,
+        },
+        DateTime.formatIso(now),
+      ),
+    ),
+    latest: Effect.succeedNone,
+  }),
+);

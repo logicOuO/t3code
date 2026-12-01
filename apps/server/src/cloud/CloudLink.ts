@@ -1738,3 +1738,51 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(CloudLink, make);
+
+const refusedInThisBuild = Effect.fn("CloudLink.refusedInThisBuild")(() =>
+  Effect.fail(
+    new ManagedLimits.ManagedPolicyRefusedError({
+      organization: "This build",
+      action: "T3 Connect",
+    }),
+  ),
+);
+const notStartedInThisBuild = Effect.fn("CloudLink.notStartedInThisBuild")(() =>
+  Effect.succeed(false),
+);
+
+export const layerDisabled = Layer.succeed(
+  CloudLink,
+  CloudLink.of({
+    linkProof: refusedInThisBuild,
+    applyRelayConfig: refusedInThisBuild,
+    updatePreferences: refusedInThisBuild,
+    updateLiveActivityPreference: refusedInThisBuild,
+    answerHealthRequest: refusedInThisBuild,
+    mintCredential: refusedInThisBuild,
+    linkState: Effect.fn("CloudLink.disabledLinkState")(() =>
+      Effect.succeed({
+        linked: false,
+        linkRevoked: false,
+        cloudUserId: null,
+        relayUrl: null,
+        relayIssuer: null,
+        managedTunnelActive: false,
+        publishAgentActivity: false,
+        holdWebhooksWhileOffline: false,
+      }),
+    ),
+    unlink: Effect.fn("CloudLink.disabledUnlink")(() =>
+      Effect.succeed({ ok: true, endpointRuntimeStatus: { status: "disabled" } }),
+    ),
+    reconcileDesiredLinkIfStillDesired: Effect.fn("CloudLink.disabledReconcileDesiredLink")(() =>
+      Effect.succeed(null),
+    ),
+    registerManagedTunnelRecovery: Effect.fn("CloudLink.disabledRegisterManagedTunnelRecovery")(
+      () => Effect.succeed({ status: "not_linked" as const }),
+    ),
+    recoverManagedTunnel: notStartedInThisBuild,
+    startManagedTunnelIfOriginConfirmed: notStartedInThisBuild,
+    releaseManagedTunnelOnShutdown: notStartedInThisBuild,
+  }),
+);
